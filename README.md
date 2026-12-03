@@ -83,8 +83,8 @@ Kivi talks to FlyOS on your laptop over Tailscale, with the token as a bearer he
 ## Things to know
 
 - **After a restart,** start Shizuku again. Kivi reminds you, and re-registers itself once Shizuku is running.
-  - On the Android 17 beta, Shizuku 13.6.0 crashed on "Start via Wireless debugging" because it holds `WRITE_SECURE_SETTINGS` and Android 17 no longer lets apps switch debugging on ([fix pending upstream](https://github.com/RikkaApps/Shizuku/pull/2673)).
-  - Revoking that permission avoids the crash: `adb shell pm revoke moe.shizuku.privileged.api android.permission.WRITE_SECURE_SETTINGS`. Then turn on Wireless debugging yourself and tap Start in Shizuku.
+  - On Android 17, Shizuku 13.6.0 crashes at boot and on "Start via Wireless debugging". It tries to switch debugging on with `WRITE_SECURE_SETTINGS`, and Android 17 no longer allows that ([fix pending upstream](https://github.com/RikkaApps/Shizuku/pull/2673)).
+  - Shizuku gives itself that permission back every time it starts, so Kivi takes it away again each time it connects. If Shizuku still crashes, run `adb shell pm revoke moe.shizuku.privileged.api android.permission.WRITE_SECURE_SETTINGS`, turn on Wireless debugging yourself, then tap Start in Shizuku.
   - From a PC, this always works: `adb shell "$(adb shell pm path moe.shizuku.privileged.api | sed 's/package://;s/base.apk//')lib/arm64/libshizuku.so"`.
 - **If a call rang through,** Diagnostics → Recent activity says why.
 - **Bluetooth headsets:** some answer every call by themselves a few seconds in (one here did it at 3.7 s), before Kivi's turn. Kivi logs it and tells you; turn off the headset's auto-answer, or set Settings › Pick up after to 3 s. `tools/calltest.sh` refuses to run while a headset is connected.

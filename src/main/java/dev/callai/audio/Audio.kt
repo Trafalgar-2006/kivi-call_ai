@@ -15,6 +15,7 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -249,9 +250,14 @@ object Bridge {
     // The battery exemption sticks, but costs nothing to repeat: without it Android blocks Kivi's internet once Kivi
     // has sat in the background for a minute, and calls ring through because Gemini can't be reached.
     private fun register(s: IAudioBridge, pkg: String) = thread(name = "register") {
+        // Shizuku 13.6 crashes on Android 17 at boot and on "Start via Wireless debugging": it tries to switch wireless
+        // debugging on with WRITE_SECURE_SETTINGS, which Android 17 now refuses, and the refusal kills the app. Shizuku
+        // grants itself that permission back on every start, so take it away on every connect; without it, Shizuku skips
+        // that step and starts cleanly. Fix pending upstream: https://github.com/RikkaApps/Shizuku/pull/2673
+        val shizukuFix = if (Build.VERSION.SDK_INT >= 37) "pm revoke moe.shizuku.privileged.api android.permission.WRITE_SECURE_SETTINGS 2>/dev/null; " else ""
         // Telecom's override is a list that grows on every add, so clear our copies first and add exactly one.
         val out = runCatching {
-            s.exec("cmd deviceidle whitelist +$pkg >/dev/null; appops set $pkg MANAGE_ONGOING_CALLS allow; " +
+            s.exec(shizukuFix + "cmd deviceidle whitelist +$pkg >/dev/null; appops set $pkg MANAGE_ONGOING_CALLS allow; " +
                 "appops set $pkg SYSTEM_ALERT_WINDOW allow; appops set $pkg REQUEST_INSTALL_PACKAGES allow; " +
                 "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do " +
                 "dumpsys telecom | grep -i DefaultCallCompanionApps | grep -q $pkg || break; telecom add-or-remove-call-companion-app $pkg 0; done; " +
